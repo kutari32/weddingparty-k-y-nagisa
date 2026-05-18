@@ -11,6 +11,8 @@
             --env-accent: #f7f0e3; 
             --paper-white: #ffffff;
             --bg-soft-pink: #fff5f7;
+            --base-w: 240px;
+            --base-h: 170px;
         }
 
         body, html {
@@ -21,159 +23,162 @@
             font-family: 'Sawarabi Gothic', sans-serif;
             overflow: hidden;
             cursor: pointer;
-            -webkit-tap-highlight-color: transparent;
-            perspective: 1200px;
+            perspective: 2000px;
         }
 
         #instruction {
-            position: absolute; top: 15%; width: 90%;
+            position: absolute; top: 10%; width: 100%;
             text-align: center; color: #b19494;
-            z-index: 100;
-            transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+            z-index: 1000;
+            transition: opacity 0.5s;
         }
-        body.open #instruction { opacity: 0; transform: translateY(-20px); pointer-events: none; }
+        body.open #instruction { opacity: 0; pointer-events: none; }
 
         .wrapper {
             position: relative; width: 260px; height: 180px;
-            display: flex; justify-content: center; align-items: center;
+            transform-style: preserve-3d;
         }
 
+        /* 封筒全体：回転開始時に消すことでめり込みを完全に防ぐ */
         .envelope {
             position: relative; width: 100%; height: 100%;
+            transform-style: preserve-3d;
             animation: floating 3s ease-in-out infinite; 
+            z-index: 10;
         }
-        body.open .envelope { animation: none; }
+        body.open .envelope { 
+            animation: fadeOutEnvelope 2s forwards;
+            animation-delay: 0.8s;
+        }
 
-        .flap, .pocket-front, .pocket-back {
-            position: absolute;
-            transition: transform 0.8s ease, opacity 1.5s ease;
+        @keyframes fadeOutEnvelope {
+            0%, 40% { opacity: 1; }
+            50%, 100% { opacity: 0; visibility: hidden; }
         }
 
         .flap {
-            top: 0; left: 0; width: 0; height: 0;
+            position: absolute; top: 0; left: 0; width: 0; height: 0;
             border-left: 130px solid transparent; border-right: 130px solid transparent;
             border-top: 100px solid var(--env-bg);
-            transform-origin: top; z-index: 30;
+            transform-origin: top; z-index: 40;
+            transition: transform 0.6s ease-in-out;
         }
         body.open .flap { transform: rotateX(180deg); z-index: 1; }
 
         .pocket-back {
-            top: 0; left: 0; width: 260px; height: 180px;
+            position: absolute; top: 0; left: 0; width: 260px; height: 180px;
             background-color: var(--env-accent); border-radius: 0 0 15px 15px;
             z-index: 5;
         }
 
         .pocket-front {
-            bottom: 0; left: 0; width: 260px; height: 180px;
+            position: absolute; bottom: 0; left: 0; width: 260px; height: 180px;
             background-color: var(--env-bg);
             clip-path: polygon(0 0, 15% 0, 50% 50%, 85% 0, 100% 0, 100% 100%, 0 100%);
-            border-radius: 0 0 15px 15px; 
-            z-index: 20;
+            border-radius: 0 0 15px 15px; z-index: 20;
         }
 
-        .letter {
-            position: absolute; 
-            bottom: 5px;
-            /* センターに配置するための修正 */
-            left: 50%;
-            width: 240px; height: 170px;
+        /* --- 舞い上がる手紙の土台 --- */
+        .letter-container {
+            position: absolute; bottom: 5px; left: 10px;
+            width: var(--base-w); height: var(--base-h);
+            transform-style: preserve-3d;
+            z-index: 10;
+            opacity: 0;
+        }
+
+        .letter-body {
+            position: absolute; inset: 0;
             background-color: var(--paper-white);
             border-radius: 8px;
-            display: flex; justify-content: center; align-items: center;
-            padding: 8px; box-sizing: border-box;
             box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-            z-index: 10;
-            opacity: 0; visibility: hidden;
-            
-            transform-style: preserve-3d;
-            /* translateX(-50%) で中央揃えを維持 */
-            transform: translateX(-50%) rotateY(0deg);
-        }
-
-        .letter img {
-            max-width: 100%; max-height: 100%;
-            object-fit: contain; border-radius: 4px;
             backface-visibility: hidden;
-            transform: rotateY(180deg); 
         }
 
-        body.open .letter {
-            visibility: visible; opacity: 1;
-            animation: windDance 5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-            animation-delay: 1s; 
+        body.open .letter-container {
+            opacity: 1;
+            animation: windDance 2.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards;
+            animation-delay: 0.7s;
         }
 
-        body.open .flap, body.open .pocket-front, body.open .pocket-back {
-            opacity: 0.15; transition-delay: 2.5s;
-        }
-
+        /* ひらひら舞いながら消える（画像へバトンタッチ） */
         @keyframes windDance {
-            0% { 
-                /* translateX(-50%) をベースにアニメーション */
-                transform: translate(-50%, 0) rotate(0deg) rotateY(0deg) scale(1); 
-                z-index: 10; 
+            0% { transform: translateY(0) rotateY(0deg) translateZ(0px); }
+            /* 封筒の口を出る */
+            25% { transform: translateY(-180px) rotateY(0deg) translateZ(0px); }
+            /* 封筒の手前に移動しつつ、ひらひら舞う */
+            30% { translateZ(200px); }
+            60% { 
+                transform: translateY(-280px) translateX(-20%) translateZ(300px) 
+                           rotate(-15deg) rotateY(90deg); 
+                opacity: 1;
             }
-            /* 真上に引き抜く（センター維持） */
-            30% { 
-                transform: translate(-50%, -190px) rotate(0deg) rotateY(0deg) scale(1); 
-                z-index: 10; 
-            }
-            31% {
-                transform: translate(-50%, -190px) rotate(0deg) rotateY(0deg) scale(1);
-                z-index: 50; 
-            }
-            /* ひらひら（センターから左右に振る） */
-            50% { 
-                transform: translate(-70%, -250px) rotate(-15deg) rotateY(0deg) scale(1.1); 
-            }
-            70% { 
-                transform: translate(-30%, -330px) rotate(20deg) rotateY(0deg) scale(1.2); 
-            }
-            88% { 
-                transform: translate(-55%, -200px) rotate(-5deg) rotateY(90deg) scale(1.3); 
-            }
-            100% { 
-                /* 最後もセンター付近で画像を表示 */
-                transform: translate(-50%, -100px) rotate(0deg) rotateY(180deg) scale(1.35); 
-                z-index: 50; 
-                box-shadow: 0 20px 50px rgba(0,0,0,0.15);
-            }
+            /* 画像が出る瞬間に消える */
+            80% { opacity: 0; }
+            100% { transform: translateY(-200px) rotateY(180deg) scale(0); opacity: 0; }
         }
 
-        @keyframes floating {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-8px); }
+        /* --- 最終画像：スマホ全画面基準 --- */
+        .image-overlay {
+            position: fixed; 
+            top: 50%; left: 50%;
+            width: 92vw; /* スマホで左右に少し余白 */
+            max-width: 500px;
+            height: auto;
+            transform: translate(-50%, -40%) scale(0); /* 少し下から出る */
+            opacity: 0;
+            z-index: 2000;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.5s;
+            pointer-events: none;
         }
 
-        @media (max-width: 350px) {
-            @keyframes windDance {
-                100% { transform: translate(-50%, -100px) rotate(0deg) rotateY(180deg) scale(1.15); }
-            }
+        .image-overlay img {
+            width: 100%; height: auto;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            display: block;
         }
+
+        .image-overlay.active {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        @keyframes floating { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
     </style>
 </head>
 <body onclick="openEnvelope()">
 
     <div id="instruction">
         <h1 style="font-weight: normal; font-size: 1.2rem; margin: 0;">あなたへのメッセージがあります</h1>
-        <p style="font-size: 0.9rem; margin-top: 10px; opacity: 0.8;">画面をタップして開けてね</p>
+        <p style="font-size: 0.9rem; margin-top: 10px; opacity: 0.8;">画面をタップしてね</p>
     </div>
 
     <div class="wrapper">
         <div class="envelope">
             <div class="flap"></div>
             <div class="pocket-back"></div>
-            <div class="letter">
-                <img src="nagisa.jpg" alt="Special Message">
+            <div class="letter-container">
+                <div class="letter-body"></div>
             </div>
             <div class="pocket-front"></div>
         </div>
+    </div>
+
+    <div class="image-overlay" id="finalImage">
+        <img src="nagisa.jpg" alt="Message">
     </div>
 
     <script>
         function openEnvelope() {
             if (!document.body.classList.contains('open')) {
                 document.body.classList.add('open');
+                
+                // 手紙が空中で舞い、反転し始めるタイミングで画像を起動
+                setTimeout(() => {
+                    document.getElementById('finalImage').classList.add('active');
+                }, 2200); 
             }
         }
     </script>
